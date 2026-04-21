@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#00d4aa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Payroll">
+<title>SA Payroll Calculator</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --border: #2a3045;
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --text: #e8eaf0;
+    --muted: #6b7399;
+    --red: #ff4d6d;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* INSTALL BANNER */
+  #installBanner {
+    display: none;
+    position: fixed;
+    bottom: calc(16px + var(--safe-bottom));
+    left: 16px;
+    right: 16px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 14px 16px;
+    z-index: 100;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 32px rgba(0,212,170,0.15);
+  }
+
+  #installBanner.show { display: flex; }
+
+  .install-icon {
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .install-text {
+    flex: 1;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    line-height: 1.5;
+  }
+
+  .install-text strong { color: var(--text); display: block; margin-bottom: 2px; }
+
+  .install-btn {
+    background: var(--accent);
+    border: none;
+    color: #000;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 8px 14px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .install-dismiss {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* TABS */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .tab {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 14px 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* SCREENS */
+  .screen { display: none; padding: 20px 16px 100px; }
+  .screen.active { display: block; }
+
+  /* HEADER */
+  .app-header {
+    text-align: center;
+    padding: 20px 16px 4px;
+    background: var(--surface);
+  }
+
+  .header-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 10px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  h1 span { color: var(--accent); }
+
+  /* FIELDS */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin: 20px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field { margin-bottom: 14px; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+  }
+
+  input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 18px;
+    padding: 12px 14px;
+    outline: none;
+    border-radius: 0;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus { border-color: var(--accent); }
+  input[type="number"]::placeholder { color: var(--muted); font-size: 14px; }
+
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .age-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .toggle-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 12px 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .toggle-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+
+  .calc-btn {
+    width: 100%;
+    background: var(--accent);
+    border: none;
+    color: #000;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 16px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  /* PAYSLIP */
+  .payslip-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  .ps-card-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ps-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .ps-period-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .ps-body { padding: 16px; }
+
+  .ps-section-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 16px;
+  }
+
+  .ps-section-title:first-child { margin-top: 0; }
+
+  .ps-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e2333;
+    font-size: 14px;
+  }
+
+  .ps-row-label { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+  .ps-row-value { font-family: var(--mono); font-size: 13px; color: var(--text); }
+  .ps-row-value.deduction { color: var(--red); }
+  .ps-row-value.earning { color: #a8d8b9; }
+
+  .ps-total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  .ps-total-value { color: var(--text); }
+
+  .net-bar {
+    background: var(--accent);
+    padding: 18px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .net-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #00574a;
+  }
+
+  .net-value {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: #000;
+  }
+
+  .tax-note {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    line-height: 1.8;
+  }
+
+  /* BREAKDOWN TAB */
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .breakdown-label { color: var(--muted); font-size: 12px; }
+  .breakdown-value { color: var(--text); }
+
+  .rate-pill {
+    display: inline-block;
+    background: rgba(0,212,170,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,170,0.3);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    margin-top: 16px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  .empty-icon { font-size: 36px; opacity: 0.2; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <div class="install-icon">&#8659;</div>
+  <div class="install-text">
+    <strong>Add to Home Screen</strong>
+    Install for offline access
+  </div>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="install-dismiss" id="dismissBtn">&#10005;</button>
+</div>
+
+<!-- APP HEADER -->
+<div class="app-header">
+  <div class="header-badge">2025/2026 Tax Year</div>
+  <h1>SA Payroll <span>Calc</span></h1>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('input', this)">// Input</button>
+  <button class="tab" onclick="showTab('payslip', this)">// Payslip</button>
+  <button class="tab" onclick="showTab('breakdown', this)">// Tax Detail</button>
+</div>
+
+<!-- INPUT SCREEN -->
+<div class="screen active" id="screen-input">
+
+  <div class="section-label">Pay Period</div>
+  <div class="toggle-group">
+    <button class="toggle-btn active" onclick="setToggle('period', 'monthly', this)">Monthly</button>
+    <button class="toggle-btn" onclick="setToggle('period', 'fortnightly', this)">Fortnightly</button>
+  </div>
+
+  <div class="section-label">Taxpayer Age</div>
+  <div class="age-group">
+    <button class="toggle-btn active" onclick="setToggle('age', 'under65', this)">Under 65</button>
+    <button class="toggle-btn" onclick="setToggle('age', '65to74', this)">65 – 74</button>
+    <button class="toggle-btn" onclick="setToggle('age', 'over75', this)">75+</button>
+  </div>
+
+  <div class="section-label">Earnings</div>
+
+  <div class="field">
+    <label>Basic / Taxable Salary (R)</label>
+    <input type="number" id="taxableEarnings" placeholder="e.g. 25000" min="0" step="0.01" inputmode="decimal">
+  </div>
+
+  <div class="field">
+    <label>Other Taxable (overtime, commission, etc.) (R)</label>
+    <input type="number" id="otherTaxable" placeholder="e.g. 0" min="0" step="0.01" inputmode="decimal">
+  </div>
+
+  <div class="field">
+    <label>Non-Taxable Earnings (R)</label>
+    <input type="number" id="nonTaxableEarnings" placeholder="e.g. 500" min="0" step="0.01" inputmode="decimal">
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">Calculate &#8594;</button>
+
+</div>
+
+<!-- PAYSLIP SCREEN -->
+<div class="screen" id="screen-payslip">
+  <div id="payslipEmpty" class="empty-state">
+    <div class="empty-icon">&#9632;</div>
+    Enter earnings on the Input tab,<br>then tap Calculate
+  </div>
+  <div id="payslipCard" style="display:none;">
+    <div class="payslip-card">
+      <div class="ps-card-header">
+        <div class="ps-title">Payslip</div>
+        <div class="ps-period-badge" id="periodBadge"></div>
+      </div>
+      <div class="ps-body" id="psBody"></div>
+      <div class="tax-note" id="taxNote"></div>
+      <div class="net-bar">
+        <div class="net-label">Net Pay</div>
+        <div class="net-value" id="netPayDisplay"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BREAKDOWN SCREEN -->
+<div class="screen" id="screen-breakdown">
+  <div id="breakdownEmpty" class="empty-state">
+    <div class="empty-icon">&#9632;</div>
+    No calculation yet.<br>Enter earnings and tap Calculate.
+  </div>
+  <div id="breakdownContent" style="display:none;"></div>
+</div>
+
+<script>
+// ---- State ----
+const state = { period: 'monthly', age: 'under65' };
+let lastResult = null;
+
+// ---- Navigation ----
+function showTab(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setToggle(group, value, btn) {
+  state[group] = value;
+  // Only update within the correct toggle group
+  btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ---- Formatting ----
+function fmt(n) {
+  return 'R\u00a0' + Math.abs(n).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ---- 2025/2026 Tax Tables ----
+const BRACKETS = [
+  { from: 0,       to: 237100,   base: 0,      rate: 0.18 },
+  { from: 237100,  to: 370500,   base: 42678,  rate: 0.26 },
+  { from: 370500,  to: 512800,   base: 77362,  rate: 0.31 },
+  { from: 512800,  to: 673000,   base: 121475, rate: 0.36 },
+  { from: 673000,  to: 857900,   base: 179147, rate: 0.39 },
+  { from: 857900,  to: 1817000,  base: 251258, rate: 0.41 },
+  { from: 1817000, to: Infinity, base: 644489, rate: 0.45 },
+];
+
+const REBATES = { primary: 17235, secondary: 9444, tertiary: 3145 };
+
+function calcAnnualTax(annual) {
+  let tax = 0;
+  for (const b of BRACKETS) {
+    if (annual <= b.from) break;
+    tax = b.base + (Math.min(annual, b.to) - b.from) * b.rate;
+  }
+  return Math.max(0, tax);
+}
+
+function getRebate(age) {
+  let r = REBATES.primary;
+  if (age === '65to74') r += REBATES.secondary;
+  if (age === 'over75')  r += REBATES.secondary + REBATES.tertiary;
+  return r;
+}
+
+function getMarginalRate(annual) {
+  for (const b of [...BRACKETS].reverse()) {
+    if (annual > b.from) return b.rate;
+  }
+  return 0.18;
+}
+
+// ---- Main Calculation ----
+function calculate() {
+  const taxable    = parseFloat(document.getElementById('taxableEarnings').value) || 0;
+  const nonTaxable = parseFloat(document.getElementById('nonTaxableEarnings').value) || 0;
+  const other      = parseFloat(document.getElementById('otherTaxable').value) || 0;
+
+  const periods = state.period === 'monthly' ? 12 : 26;
+  const periodLabel = state.period === 'monthly' ? 'Monthly' : 'Fortnightly';
+
+  const taxableTotal = taxable + other;
+  const gross = taxableTotal + nonTaxable;
+  const annualTaxable = taxableTotal * periods;
+
+  const grossAnnualTax = calcAnnualTax(annualTaxable);
+  const rebate = getRebate(state.age);
+  const netAnnualTax = Math.max(0, grossAnnualTax - rebate);
+  const paye = netAnnualTax / periods;
+
+  const uifCeiling = state.period === 'monthly' ? 17711.58 : 8164.23;
+  const uif = Math.min(taxableTotal, uifCeiling) * 0.01;
+
+  const totalDeductions = paye + uif;
+  const netPay = gross - totalDeductions;
+  const effectiveRate = taxableTotal > 0 ? (paye / taxableTotal * 100) : 0;
+  const marginalRate = getMarginalRate(annualTaxable) * 100;
+
+  lastResult = {
+    taxable, other, nonTaxable, gross, taxableTotal,
+    annualTaxable, grossAnnualTax, rebate, netAnnualTax,
+    paye, uif, totalDeductions, netPay,
+    effectiveRate, marginalRate, periodLabel, periods,
+    uifCeiling, age: state.age
+  };
+
+  renderPayslip();
+  renderBreakdown();
+
+  // Switch to payslip tab
+  document.querySelectorAll('.tab')[1].click();
+}
+
+function renderPayslip() {
+  const r = lastResult;
+  document.getElementById('payslipEmpty').style.display = 'none';
+  document.getElementById('payslipCard').style.display = 'block';
+  document.getElementById('periodBadge').textContent = r.periodLabel;
+
+  let html = `<div class="ps-section-title">Earnings</div>`;
+  if (r.taxable > 0)  html += row('Basic Salary', fmt(r.taxable), 'earning');
+  if (r.other > 0)    html += row('Other Taxable', fmt(r.other), 'earning');
+  if (r.nonTaxable > 0) html += row('Non-Taxable', fmt(r.nonTaxable), 'earning');
+  html += totalRow('Gross Pay', fmt(r.gross));
+  html += `<div class="ps-section-title">Deductions</div>`;
+  html += row('PAYE', '(' + fmt(r.paye) + ')', 'deduction');
+  html += row('UIF (Employee 1%)', '(' + fmt(r.uif) + ')', 'deduction');
+  html += totalRow('Total Deductions', '(' + fmt(r.totalDeductions) + ')', 'deduction');
+
+  document.getElementById('psBody').innerHTML = html;
+
+  const ageLabel = r.age === 'under65' ? 'Under 65' : r.age === '65to74' ? 'Age 65-74' : 'Age 75+';
+  document.getElementById('taxNote').innerHTML =
+    `Tax year 2025/2026 &middot; ${ageLabel}<br>Rebate ${fmt(r.rebate)} p.a. &middot; UIF ceiling ${fmt(r.uifCeiling)}`;
+
+  document.getElementById('netPayDisplay').textContent = fmt(r.netPay);
+}
+
+function renderBreakdown() {
+  const r = lastResult;
+  document.getElementById('breakdownEmpty').style.display = 'none';
+
+  const ageLabel = r.age === 'under65' ? 'Under 65 (Primary only)' : r.age === '65to74' ? '65-74 (Primary + Secondary)' : '75+ (All rebates)';
+
+  let rebateBreakdown = `Primary: ${fmt(REBATES.primary)}`;
+  if (r.age === '65to74') rebateBreakdown += ` + Secondary: ${fmt(REBATES.secondary)}`;
+  if (r.age === 'over75')  rebateBreakdown += ` + Secondary + Tertiary: ${fmt(REBATES.secondary + REBATES.tertiary)}`;
+
+  const html = `
+    <div class="section-label">PAYE Workings</div>
+    <div class="breakdown-row"><span class="breakdown-label">Period taxable earnings</span><span class="breakdown-value">${fmt(r.taxableTotal)}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Annualised (x${r.periods})</span><span class="breakdown-value">${fmt(r.annualTaxable)}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Gross annual tax</span><span class="breakdown-value">${fmt(r.grossAnnualTax)}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Rebate (${ageLabel})</span><span class="breakdown-value" style="color:var(--accent)">(${fmt(r.rebate)})</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Net annual PAYE</span><span class="breakdown-value">${fmt(r.netAnnualTax)}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Period PAYE (÷${r.periods})</span><span class="breakdown-value" style="color:var(--red)">${fmt(r.paye)}</span></div>
+
+    <div class="section-label" style="margin-top:24px;">UIF</div>
+    <div class="breakdown-row"><span class="breakdown-label">UIF base (capped at ${fmt(r.uifCeiling)})</span><span class="breakdown-value">${fmt(Math.min(r.taxableTotal, r.uifCeiling))}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Employee contribution (1%)</span><span class="breakdown-value" style="color:var(--red)">${fmt(r.uif)}</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Employer contribution (1%)</span><span class="breakdown-value" style="color:var(--muted)">${fmt(r.uif)} (not deducted)</span></div>
+
+    <div class="section-label" style="margin-top:24px;">Rates</div>
+    <div class="breakdown-row"><span class="breakdown-label">Effective PAYE rate</span><span class="breakdown-value">${r.effectiveRate.toFixed(2)}%</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Marginal tax rate</span><span class="breakdown-value">${r.marginalRate.toFixed(0)}%</span></div>
+    <div class="breakdown-row"><span class="breakdown-label">Rebate breakdown</span><span class="breakdown-value" style="font-size:11px;color:var(--muted)">${rebateBreakdown}</span></div>
+  `;
+
+  document.getElementById('breakdownContent').style.display = 'block';
+  document.getElementById('breakdownContent').innerHTML = html;
+}
+
+function row(label, value, cls) {
+  return `<div class="ps-row"><span class="ps-row-label">${label}</span><span class="ps-row-value ${cls||''}">${value}</span></div>`;
+}
+
+function totalRow(label, value, cls) {
+  return `<div class="ps-total-row"><span>${label}</span><span class="ps-total-value ${cls||''}">${value}</span></div>`;
+}
+
+// ---- Service Worker ----
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ---- PWA Install Prompt ----
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+document.getElementById('dismissBtn').addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+</script>
+</body>
+</html>
